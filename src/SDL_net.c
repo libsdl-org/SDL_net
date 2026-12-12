@@ -41,11 +41,11 @@ typedef SOCKET Socket;
 typedef int SockLen;
 typedef SOCKADDR_STORAGE AddressStorage;
 
-static int write(SOCKET s, const void *buf, size_t count) {
+static int socket_write(SOCKET s, const void *buf, size_t count) {
     return send(s, (const char *)buf, (int) count, 0);
 }
 
-static int read(SOCKET s, char *buf, size_t count) {
+static int socket_read(SOCKET s, char *buf, size_t count) {
     WSABUF wsabuf;
     wsabuf.buf = buf;
     wsabuf.len = (ULONG) count;
@@ -166,7 +166,7 @@ static int WindowsPoll(struct pollfd *fds, unsigned int nfds, int timeout)
 
 #define poll WindowsPoll
 
-#else
+#else /**/
 #include <sys/types.h>
 #include <sys/socket.h>
 #include <arpa/inet.h>
@@ -195,6 +195,9 @@ static int WindowsPoll(struct pollfd *fds, unsigned int nfds, int timeout)
 typedef int Socket;
 typedef socklen_t SockLen;
 typedef struct sockaddr_storage AddressStorage;
+
+#define socket_read read
+#define socket_write write
 #endif
 
 typedef enum NET_SocketType
@@ -1745,7 +1748,7 @@ static bool PumpStreamSocket(NET_StreamSocket *sock)
             return true;  // streams are reliable, so instead of packet loss, we introduce lag.
         }
 
-        const int bw = (int) write(sock->handle, sock->pending_output_buffer, sock->pending_output_len);
+        const int bw = (int) socket_write(sock->handle, sock->pending_output_buffer, sock->pending_output_len);
         if (bw < 0) {
             const int err = LastSocketError();
             return WouldBlock(err) ? true : SetSocketErrorBool("Failed to write to socket", err);
@@ -1775,7 +1778,7 @@ bool NET_WriteToStreamSocket(NET_StreamSocket *sock, const void *buf, int buflen
     if (sock->pending_output_len == 0) {  // nothing queued? See if we can just send this without queueing.
         // don't ever try to send directly if simulating packet loss; we'll always queue and mess with it then.
         if (sock->percent_loss == 0) {
-            const int bw = (int) write(sock->handle, buf, buflen);
+            const int bw = (int) socket_write(sock->handle, buf, buflen);
             if (bw < 0) {
                 const int err = LastSocketError();
                 if (!WouldBlock(err)) {
@@ -1873,7 +1876,7 @@ int NET_ReadFromStreamSocket(NET_StreamSocket *sock, void *buf, int buflen)
         return 0;  // nothing to do.
     }
 
-    const int br = (int) read(sock->handle, buf, buflen);
+    const int br = (int) socket_read(sock->handle, buf, buflen);
     if (br == 0) {
         SDL_SetError("End of stream");
         return -1;
