@@ -45,7 +45,7 @@ jobs:
         uses: actions/checkout@v6
       - name: Install Ninja
         if: ${{ !contains(matrix.platform.shell, 'msys2') }}
-        uses: aseprite/get-ninja@main
+        uses: ./.github/actions/setup-ninja
       - name: Set up SDL3
         uses: libsdl-org/setup-sdl@main
         id: sdl
