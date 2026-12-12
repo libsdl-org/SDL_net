@@ -27,7 +27,7 @@ jobs:
         shell: ${{ matrix.platform.shell }}
     steps:
       - uses: TheMrMilchmann/setup-msvc-dev@v4
-        if: ${{ matrix.platform.platform == 'msvc' }}
+        if: ${{ matrix.platform.msvc }}
         with:
           arch: ${{ matrix.platform.msvc-arch }}
       - name: Set up MSYS2
